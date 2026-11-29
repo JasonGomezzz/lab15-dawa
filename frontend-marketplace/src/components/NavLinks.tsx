@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { navLinks as links, navLinkClass as linkClass } from '@/lib/nav';
+import { navLinks, navLinkClass } from '@/lib/nav';
 
-export default function NavLinks() {
+export default function NavLinks({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
 
   const isActive = (href: string) =>
@@ -12,16 +12,18 @@ export default function NavLinks() {
 
   return (
     <>
-      {links.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          aria-current={isActive(link.href) ? 'page' : undefined}
-          className={linkClass}
-        >
-          {link.label}
-        </Link>
-      ))}
+      {navLinks
+        .filter((link) => isAdmin || !link.adminOnly)
+        .map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            aria-current={isActive(link.href) ? 'page' : undefined}
+            className={navLinkClass}
+          >
+            {link.label}
+          </Link>
+        ))}
     </>
   );
 }

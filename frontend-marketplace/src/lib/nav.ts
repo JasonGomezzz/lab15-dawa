@@ -1,6 +1,6 @@
 export const navLinks = [
-  { href: '/', label: 'Productos' },
-  { href: '/admin', label: 'Admin' },
+  { href: '/', label: 'Productos', adminOnly: false },
+  { href: '/admin', label: 'Admin', adminOnly: true },
 ];
 
 export const navLinkClass =
