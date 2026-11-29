@@ -1,24 +1,14 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { Product, ApiResponse } from '@/types/product';
-import { API_URL } from '@/lib/api';
+import { Product } from '@/types/product';
+import { apiFetch } from '@/lib/backend';
 import { formatDate, formatPrice, padId } from '@/lib/format';
+import ProductImage from '@/components/ProductImage';
 
 async function getProduct(id: string): Promise<Product | null> {
-  try {
-    const res = await fetch(`${API_URL}/products/${id}`, {
-      cache: 'no-store',
-    });
-
-    if (!res.ok) return null;
-
-    const data: ApiResponse<Product> = await res.json();
-    return data.success ? data.data : null;
-  } catch (error) {
-    console.error('Error fetching product:', error);
-    return null;
-  }
+  const { body } = await apiFetch<Product>(`/products/${encodeURIComponent(id)}`);
+  return body.success ? body.data : null;
 }
 
 async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -31,17 +21,27 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <article className="grid gap-px bg-line border border-line lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      {/* Placa con el número de catálogo (la imagen llega con ImageUrl en la TAREA) */}
-      <div className="relative bg-ink text-paper p-8 min-h-72 flex flex-col justify-between">
-        <span className="font-mono text-xs uppercase tracking-widest text-paper/60">
-          Ficha de producto
-        </span>
-        <span className="font-display tracking-tight text-[9rem] leading-none tabular-nums">
-          {padId(product.id)}
-        </span>
+      <div className="relative bg-ink min-h-72">
+        {product.imageUrl ? (
+          <ProductImage product={product} className="h-full min-h-72" />
+        ) : (
+          <div className="absolute inset-0 flex flex-col justify-between p-8 text-paper">
+            <span className="font-mono text-xs uppercase tracking-widest text-paper/60">
+              Ficha de producto · sin foto
+            </span>
+            <span className="font-display tracking-tight text-[9rem] leading-none tabular-nums">
+              {padId(product.id)}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="bg-surface p-8 sm:p-10">
+        {product.category && (
+          <p className="mb-3 font-mono text-xs uppercase tracking-widest text-accent">
+            {product.category.nombre}
+          </p>
+        )}
         <h1 className="font-display tracking-tight text-4xl sm:text-5xl leading-tight text-ink">
           {product.nombre}
         </h1>
@@ -60,6 +60,8 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         )}
 
         <dl className="mt-10 pt-6 border-t border-line grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
+          <dt className="text-muted">Categoría</dt>
+          <dd>{product.category?.nombre ?? 'Sin categoría'}</dd>
           <dt className="text-muted">ID del producto</dt>
           <dd className="font-mono">{product.id}</dd>
           <dt className="text-muted">Registrado</dt>
