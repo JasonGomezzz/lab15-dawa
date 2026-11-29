@@ -23,8 +23,7 @@ lab15-dawa/
 │   ├── src/middlewares/     authenticate y authorize(rol)
 │   ├── src/routes/          /api/auth, /api/products, /api/categories
 │   ├── src/utils/           validaciones, respuestas y bootstrap de roles/admin
-│   ├── database/seed.sql    categorías y productos de prueba
-│   └── docs/                colección de Postman
+│   └── database/seed.sql    categorías y productos de prueba
 ├── frontend-marketplace/    Next.js 16 (App Router, TypeScript, Tailwind 4)
 │   └── src/
 │       ├── proxy.ts         control de acceso por rol (antes "middleware")
@@ -68,7 +67,6 @@ npm run dev                 # http://localhost:3000
 | GET | `/api/categories` | CUSTOMER, ADMIN |
 
 Respuestas con el formato `{ success, message, data }` y códigos 400, 401, 403, 404 y 409 según el caso.
-La colección `backend-marketplace/docs/marketplace.postman_collection.json` incluye un *login* que guarda el token para las demás peticiones.
 
 ## TAREA
 
@@ -99,11 +97,3 @@ La colección `backend-marketplace/docs/marketplace.postman_collection.json` inc
 - **Precios**: el enunciado muestra `$` en la tabla del admin; se usa `S/` (formato `es-PE`).
 - **Script SQL**: el documento no traía el script adjunto; se escribió `database/seed.sql` (idempotente, en UTF-8).
 - **Imágenes** de Wikimedia Commons (licencias libres). Algunas son de un modelo cercano al producto, por ejemplo Sony WH-CH510 para el CH520.
-
-## Conclusiones (borrador)
-
-1. Separar backend y frontend obliga a definir un contrato claro (`{ success, message, data }`); con ese formato el frontend muestra directamente los mensajes de error del servidor.
-2. Railway expone dos hosts: `mysql.railway.internal` solo funciona dentro de su red, y para conectarse desde otra máquina hay que activar el *TCP Proxy* público.
-3. La seguridad no puede quedarse en ocultar botones: el proxy de Next protege las páginas, pero quien realmente decide es la API, que valida token y rol en cada petición.
-4. Guardar el JWT en una cookie httpOnly y llamar a la API desde server actions evita exponer el token al JavaScript del navegador, a cambio de compartir `JWT_SECRET` entre ambos servicios.
-5. Next.js 16 cambió varias convenciones (proxy, `cacheComponents`, `params` como `Promise`), así que el código de referencia del laboratorio no compila tal cual y hay que leer la documentación de la versión instalada.
