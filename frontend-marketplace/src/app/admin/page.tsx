@@ -1,30 +1,23 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Product, ApiResponse } from '@/types/product';
-import { API_URL } from '@/lib/api';
+import { Product, Category } from '@/types/product';
 import { formatPrice, padId } from '@/lib/format';
+import { inputClass } from '@/components/fields';
+import { getAdminData, saveProduct, deleteProduct } from './actions';
 
 type Notice = { type: 'ok' | 'error'; text: string } | null;
 
-const emptyForm = { nombre: '', precio: '', descripcion: '' };
+const emptyForm = { nombre: '', precio: '', descripcion: '', categoryId: '', imageUrl: '' };
 
-async function requestProducts(): Promise<Product[] | null> {
-  try {
-    const res = await fetch(`${API_URL}/products`);
-    const data: ApiResponse<Product[]> = await res.json();
-    return data.success ? data.data : null;
-  } catch (error) {
-    console.error('Error:', error);
-    return null;
-  }
+async function requestData() {
+  const result = await getAdminData();
+  return result.success ? result.data : null;
 }
-
-const inputClass =
-  'w-full px-3 py-2 bg-white border border-line text-ink placeholder:text-muted/60 focus:outline-none focus-visible:outline-none focus:border-ink focus:ring-1 focus:ring-ink transition-colors';
 
 export default function AdminPage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [formData, setFormData] = useState(emptyForm);
@@ -32,21 +25,22 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
-  const fetchProducts = async () => {
-    const result = await requestProducts();
-    if (result) setProducts(result);
+  const applyData = (result: Awaited<ReturnType<typeof requestData>>) => {
+    if (result) {
+      setProducts(result.products);
+      setCategories(result.categories);
+    }
     setLoadError(result === null);
     setLoading(false);
   };
 
+  const fetchProducts = async () => applyData(await requestData());
+
   useEffect(() => {
     // El setState ocurre en el callback de la promesa, no en el cuerpo del efecto
     let active = true;
-    requestProducts().then((result) => {
-      if (!active) return;
-      if (result) setProducts(result);
-      setLoadError(result === null);
-      setLoading(false);
+    requestData().then((result) => {
+      if (active) applyData(result);
     });
     return () => {
       active = false;
@@ -62,38 +56,22 @@ export default function AdminPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const url = editingId
-      ? `${API_URL}/products/${editingId}`
-      : `${API_URL}/products`;
-    const method = editingId ? 'PUT' : 'POST';
-
     setSaving(true);
-    try {
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nombre: formData.nombre.trim(),
-          precio: parseFloat(formData.precio),
-          descripcion: formData.descripcion.trim() || undefined,
-        }),
-      });
-      const data: ApiResponse<Product | null> = await res.json();
+    const result = await saveProduct(editingId, {
+      nombre: formData.nombre.trim(),
+      precio: parseFloat(formData.precio),
+      descripcion: formData.descripcion.trim() || undefined,
+      categoryId: formData.categoryId ? Number(formData.categoryId) : null,
+      imageUrl: formData.imageUrl.trim() || null,
+    });
+    setSaving(false);
 
-      if (res.ok) {
-        setNotice({ type: 'ok', text: data.message });
-        setFormData(emptyForm);
-        setEditingId(null);
-        fetchProducts();
-      } else {
-        // Muestra el mensaje que devuelve el backend (400, 404, ...)
-        setNotice({ type: 'error', text: data.message });
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      setNotice({ type: 'error', text: 'No se pudo conectar con el servidor' });
-    } finally {
-      setSaving(false);
+    // Muestra el mensaje que devuelve el backend (400, 403, 404, ...)
+    setNotice({ type: result.success ? 'ok' : 'error', text: result.message });
+    if (result.success) {
+      setFormData(emptyForm);
+      setEditingId(null);
+      fetchProducts();
     }
   };
 
@@ -102,6 +80,8 @@ export default function AdminPage() {
       nombre: product.nombre,
       precio: product.precio.toString(),
       descripcion: product.descripcion || '',
+      categoryId: product.categoryId ? String(product.categoryId) : '',
+      imageUrl: product.imageUrl || '',
     });
     setEditingId(product.id);
     setNotice(null);
@@ -110,19 +90,11 @@ export default function AdminPage() {
   const handleDelete = async (product: Product) => {
     if (!confirm(`¿Estás seguro de eliminar "${product.nombre}"?`)) return;
 
-    try {
-      const res = await fetch(`${API_URL}/products/${product.id}`, {
-        method: 'DELETE',
-      });
-      const data: ApiResponse<null> = await res.json();
-      setNotice({ type: res.ok ? 'ok' : 'error', text: data.message });
-      if (res.ok) {
-        if (editingId === product.id) handleCancel();
-        fetchProducts();
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      setNotice({ type: 'error', text: 'No se pudo conectar con el servidor' });
+    const result = await deleteProduct(product.id);
+    setNotice({ type: result.success ? 'ok' : 'error', text: result.message });
+    if (result.success) {
+      if (editingId === product.id) handleCancel();
+      fetchProducts();
     }
   };
 
@@ -205,6 +177,49 @@ export default function AdminPage() {
               </div>
 
               <div>
+                <label htmlFor="categoryId" className="block text-sm font-medium text-ink mb-1">
+                  Categoría
+                </label>
+                <select
+                  id="categoryId"
+                  value={formData.categoryId}
+                  onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                  className={`${inputClass} appearance-none bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b675e'/%3E%3C/svg%3E")] bg-no-repeat bg-[right_0.75rem_center] pr-8`}
+                >
+                  <option value="">Sin categoría</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="imageUrl" className="block text-sm font-medium text-ink mb-1">
+                  URL de la imagen <span className="font-normal text-muted">(opcional)</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="imageUrl"
+                    type="url"
+                    placeholder="https://…"
+                    value={formData.imageUrl}
+                    onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                    className={`${inputClass} min-w-0`}
+                  />
+                  {/^https?:\/\//.test(formData.imageUrl) && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={formData.imageUrl}
+                      alt="Vista previa"
+                      className="size-[42px] shrink-0 border border-line object-cover bg-white"
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div>
                 <label htmlFor="descripcion" className="block text-sm font-medium text-ink mb-1">
                   Descripción <span className="font-normal text-muted">(opcional)</span>
                 </label>
@@ -256,6 +271,7 @@ export default function AdminPage() {
                 <tr className="font-mono text-[11px] uppercase tracking-widest text-muted">
                   <th className="px-4 py-3 text-left font-normal w-16">N.º</th>
                   <th className="px-4 py-3 text-left font-normal">Nombre</th>
+                  <th className="px-4 py-3 text-left font-normal hidden xl:table-cell">Categoría</th>
                   <th className="px-4 py-3 text-right font-normal">Precio</th>
                   <th className="px-4 py-3 text-right font-normal">Acciones</th>
                 </tr>
@@ -266,6 +282,7 @@ export default function AdminPage() {
                     <tr key={i} className="animate-pulse">
                       <td className="px-4 py-4"><div className="h-3 w-6 bg-line" /></td>
                       <td className="px-4 py-4"><div className="h-3 w-48 bg-line" /></td>
+                      <td className="px-4 py-4 hidden xl:table-cell"><div className="h-3 w-20 bg-line" /></td>
                       <td className="px-4 py-4"><div className="h-3 w-16 bg-line ml-auto" /></td>
                       <td className="px-4 py-4"><div className="h-3 w-24 bg-line ml-auto" /></td>
                     </tr>
@@ -273,15 +290,15 @@ export default function AdminPage() {
 
                 {!loading && loadError && (
                   <tr>
-                    <td colSpan={4} className="px-4 py-12 text-center text-sm text-accent">
-                      No se pudo conectar con la API en <span className="font-mono">{API_URL}</span>
+                    <td colSpan={5} className="px-4 py-12 text-center text-sm text-accent">
+                      No se pudo cargar la información. Revisa que el backend esté corriendo.
                     </td>
                   </tr>
                 )}
 
                 {!loading && !loadError && products.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-4 py-12 text-center text-sm text-muted">
+                    <td colSpan={5} className="px-4 py-12 text-center text-sm text-muted">
                       Aún no hay productos. Crea el primero con el formulario.
                     </td>
                   </tr>
@@ -300,12 +317,25 @@ export default function AdminPage() {
                       {padId(product.id)}
                     </td>
                     <td className="px-4 py-4 text-sm text-ink">
-                      <span className="block">{product.nombre}</span>
+                      <div className="flex items-center gap-3">
+                        {product.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={product.imageUrl} alt="" className="size-10 shrink-0 object-cover border border-line bg-white" />
+                        ) : (
+                          <span aria-hidden className="size-10 shrink-0 border border-dashed border-line" />
+                        )}
+                        <div className="min-w-0">
+                          <span className="block">{product.nombre}</span>
                       {product.descripcion && (
-                        <span className="block text-xs text-muted truncate max-w-[18rem]">
+                        <span className="block text-xs text-muted truncate max-w-[14rem]">
                           {product.descripcion}
                         </span>
                       )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-sm text-muted hidden xl:table-cell whitespace-nowrap">
+                      {product.category?.nombre ?? '—'}
                     </td>
                     <td className="px-4 py-4 text-sm text-ink text-right font-mono tabular-nums whitespace-nowrap">
                       {formatPrice(product.precio)}
