@@ -1,6 +1,7 @@
 require('dotenv').config({ quiet: true });
 const app = require('./app');
-const sequelize = require('./config/database');
+const { sequelize } = require('./models');
+const bootstrap = require('./utils/bootstrap');
 
 const PORT = process.env.PORT || 3001;
 
@@ -11,6 +12,8 @@ const startServer = async () => {
 
     await sequelize.sync({ alter: true });
     console.log('Modelos sincronizados');
+
+    await bootstrap();
 
     app.listen(PORT, () => {
       console.log(`Servidor corriendo en http://localhost:${PORT}`);
