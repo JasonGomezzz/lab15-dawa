@@ -26,7 +26,7 @@ async function ProductGrid() {
   if (products === null) {
     return (
       <div className="border border-accent/40 bg-surface px-6 py-10">
-        <p className="font-display text-2xl">No pudimos cargar el catálogo.</p>
+        <p className="font-display tracking-tight text-2xl">No pudimos cargar el catálogo.</p>
         <p className="mt-1 text-sm text-muted">
           Revisa que el backend esté corriendo en <code className="font-mono">{API_URL}</code>.
         </p>
@@ -37,7 +37,7 @@ async function ProductGrid() {
   if (products.length === 0) {
     return (
       <div className="text-center py-16 bg-surface border border-line">
-        <p className="font-display text-2xl">No hay productos disponibles</p>
+        <p className="font-display tracking-tight text-2xl">No hay productos disponibles</p>
         <Link href="/admin" className="mt-2 inline-block text-sm text-muted underline underline-offset-4 hover:text-ink">
           Agregar el primero desde Admin
         </Link>
@@ -68,7 +68,7 @@ async function ProductGrid() {
               </span>
             </div>
 
-            <h2 className="mt-6 font-display text-[1.7rem] leading-tight text-ink">
+            <h2 className="mt-6 font-display tracking-tight text-[1.7rem] leading-tight text-ink">
               {product.nombre}
             </h2>
 
@@ -105,7 +105,7 @@ export default function HomePage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <header className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-ink pb-6">
-        <h1 className="font-display text-6xl sm:text-7xl leading-none text-ink">Productos</h1>
+        <h1 className="font-display tracking-tight text-6xl sm:text-7xl leading-none text-ink">Productos</h1>
         <p className="max-w-xs text-sm text-muted sm:text-right">
           Tecnología y accesorios. Precios en soles; toca un producto para ver su ficha.
         </p>

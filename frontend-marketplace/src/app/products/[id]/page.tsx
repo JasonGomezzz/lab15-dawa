@@ -36,13 +36,13 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         <span className="font-mono text-xs uppercase tracking-widest text-paper/60">
           Ficha de producto
         </span>
-        <span className="font-display text-[9rem] leading-none tabular-nums">
+        <span className="font-display tracking-tight text-[9rem] leading-none tabular-nums">
           {padId(product.id)}
         </span>
       </div>
 
       <div className="bg-surface p-8 sm:p-10">
-        <h1 className="font-display text-4xl sm:text-5xl leading-tight text-ink">
+        <h1 className="font-display tracking-tight text-4xl sm:text-5xl leading-tight text-ink">
           {product.nombre}
         </h1>
 
