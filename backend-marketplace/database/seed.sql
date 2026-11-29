@@ -1,8 +1,12 @@
 -- Datos de prueba para el Mini Marketplace
 -- Ejecutar DESPUÉS del primer `npm run dev` (Sequelize crea la tabla products).
 -- Uso: mysql -h HOST -P PUERTO -u root -p railway < database/seed.sql
+-- Se puede volver a ejecutar: limpia la tabla y reinicia los ids.
 
+SET NAMES utf8mb4;
 USE railway;
+
+TRUNCATE TABLE products;
 
 INSERT INTO products (nombre, precio, descripcion, createdAt, updatedAt) VALUES
   ('Audífonos Sony WH-CH520',        189.00, 'Inalámbricos, hasta 50 horas de batería y carga rápida', NOW(), NOW()),
