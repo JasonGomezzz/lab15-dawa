@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# frontend-marketplace
 
-## Getting Started
+Frontend del Mini Marketplace (Lab 15 - DAWA) hecho con Next.js 16, TypeScript y Tailwind CSS 4.
 
-First, run the development server:
+## Ejecutar
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # URL de la API
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+El backend (`../backend-marketplace`) debe estar corriendo en `http://localhost:3001`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Páginas
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Ruta | Descripción |
+|---|---|
+| `/` | Catálogo de productos (Server Component, datos sin caché) |
+| `/products/[id]` | Ficha de un producto, con 404 propio si no existe |
+| `/admin` | CRUD de productos (Client Component) |
 
-## Learn More
+## Notas sobre Next.js 16
 
-To learn more about Next.js, take a look at the following resources:
+El proyecto viene con `cacheComponents` activado, por eso difiere un poco del código del enunciado:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Las lecturas sin caché (`fetch` con `no-store`, `params`, `usePathname`) van dentro de `<Suspense>` con un esqueleto de carga.
+- El año del footer se calcula en una función con `'use cache'`; un `new Date()` directo rompe el prerender.
+- `params` es una `Promise` y se tipa con `PageProps<'/products/[id]'>`.
